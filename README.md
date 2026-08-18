@@ -37,3 +37,13 @@ O checkpoint `checkpoint/00-inicio` contém somente:
 - o diretório `src` vazio.
 
 A solução e os demais artefatos serão criados durante a aula.
+
+## Validação
+
+Execute os comandos a partir da raiz do repositório:
+
+```bash
+dotnet restore src/TrainingCatalog.sln
+dotnet build src/TrainingCatalog.sln --no-restore
+dotnet test src/TrainingCatalog.sln --no-build
+```

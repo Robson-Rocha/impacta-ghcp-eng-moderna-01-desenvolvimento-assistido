@@ -1,0 +1,8 @@
+namespace TrainingCatalog.Api.Trainings;
+
+public sealed record Training(
+    Guid Id,
+    string Title,
+    string Description,
+    DateOnly StartDate,
+    int DurationHours);
