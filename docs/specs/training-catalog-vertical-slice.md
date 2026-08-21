@@ -37,7 +37,7 @@ Operações adicionais de API podem ser implementadas depois com contratos expl�
 | `id` | identificador | gerado pelo sistema |
 | `title` | texto | obrigatório e não vazio |
 | `description` | texto | obrigatório e não vazio |
-| `startDate` | data no formato `YYYY-MM-DD` | obrigatória e exclusiva no catálogo |
+| `startDate` | data no formato `YYYY-MM-DD` | obrigatória, igual ou posterior à data atual e exclusiva no catálogo |
 | `durationHours` | inteiro | obrigatório e maior que zero |
 
 ## Contrato da API para criação
@@ -93,10 +93,11 @@ Operações adicionais de API podem ser implementadas depois com contratos expl�
 2. Dada uma descrição ausente, quando o cadastro for enviado, então a API retorna `400` e identifica o campo `description`.
 3. Dada uma data de início ausente, quando o cadastro for enviado, então a API retorna `400` e identifica o campo `startDate`.
 4. Dada uma carga horária igual ou inferior a zero, quando o cadastro for enviado, então a API retorna `400` e identifica o campo `durationHours`.
-5. Dados válidos produzem `201`, um identificador e um recurso consultável depois da criação.
-6. Pela interface, dados válidos produzem confirmação e o novo item aparece na lista.
-7. Pela interface, uma falha preserva os dados preenchidos e apresenta mensagem útil.
-8. Dado um treinamento já cadastrado para uma data de início, quando outro treinamento for enviado com a mesma `startDate`, então a API retorna `409` e identifica o campo `startDate`, sem armazenar o segundo treinamento.
+5. Dada uma data de início anterior à data atual, quando o cadastro for enviado, então a API retorna `400` e identifica o campo `startDate`.
+6. Dados válidos produzem `201`, um identificador e um recurso consultável depois da criação.
+7. Pela interface, dados válidos produzem confirmação e o novo item aparece na lista.
+8. Pela interface, uma falha preserva os dados preenchidos e apresenta mensagem útil.
+9. Dado um treinamento já cadastrado para uma data de início, quando outro treinamento for enviado com a mesma `startDate`, então a API retorna `409` e identifica o campo `startDate`, sem armazenar o segundo treinamento.
 
 ## Evidências esperadas
 
@@ -110,9 +111,12 @@ Operações adicionais de API podem ser implementadas depois com contratos expl�
 | erro na interface | fluxo de falha executado no navegador |
 | integração contínua | workflow executando build e testes |
 
+## Decisões resolvidas
+
+- persistência: Entity Framework Core com provedor SQLite. A aplicação usa o banco definido pela connection string `TrainingCatalog` (`Data Source=trainingcatalog.db`) e o esquema é criado pela migration `InitialCatalog`. Os testes automatizados usam um banco SQLite em memória novo por instância da fábrica, garantindo estado conhecido. Essa escolha não altera os contratos aprovados e não substitui a escolha definitiva de provedor para produção, que segue fora do escopo desta fatia.
+
 ## Decisões ainda abertas
 
-- provedor e configuração do banco de dados;
 - organização interna dos projetos, desde que preserve os contratos;
 - detalhes visuais da interface;
 - estratégia adicional de testes além da evidência mínima.

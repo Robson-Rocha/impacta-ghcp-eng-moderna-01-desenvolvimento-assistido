@@ -87,3 +87,185 @@ code {
 .form-floating > .form-control-plaintext:focus::placeholder, .form-floating > .form-control:focus::placeholder {
     text-align: start;
 }
+
+:root {
+    --catalog-ink: #17212b;
+    --catalog-muted: #5d6975;
+    --catalog-line: #d8e0e7;
+    --catalog-paper: #f5f7f9;
+    --catalog-accent: #c64b2d;
+    --catalog-accent-dark: #96351f;
+    --catalog-success: #176b4d;
+}
+
+body {
+    background: linear-gradient(135deg, #eef3f5 0%, #fffdf9 52%, #f7e8dd 100%);
+    color: var(--catalog-ink);
+    font-family: Georgia, 'Times New Roman', serif;
+    margin: 0;
+}
+
+.catalog-shell {
+    margin: 0 auto;
+    max-width: 1120px;
+    padding: 4rem 1.5rem 5rem;
+}
+
+.catalog-header {
+    margin-bottom: 2.5rem;
+    max-width: 720px;
+}
+
+.catalog-kicker {
+    color: var(--catalog-accent-dark);
+    font-family: 'Trebuchet MS', sans-serif;
+    font-size: 0.78rem;
+    font-weight: 700;
+    letter-spacing: 0.12em;
+    text-transform: uppercase;
+}
+
+.catalog-header h1 {
+    font-size: 4.5rem;
+    line-height: 0.95;
+    margin: 0.6rem 0 1rem;
+}
+
+.catalog-header p {
+    color: var(--catalog-muted);
+    font-family: 'Trebuchet MS', sans-serif;
+    font-size: 1.05rem;
+    line-height: 1.6;
+    margin: 0;
+}
+
+.catalog-grid {
+    display: grid;
+    gap: 2rem;
+    grid-template-columns: minmax(280px, 0.85fr) minmax(320px, 1.15fr);
+}
+
+.catalog-panel {
+    background: rgba(255, 255, 255, 0.82);
+    border: 1px solid var(--catalog-line);
+    padding: 1.5rem;
+}
+
+.catalog-panel h2 {
+    font-size: 1.8rem;
+    margin: 0 0 1.25rem;
+}
+
+.catalog-form {
+    display: grid;
+    gap: 1rem;
+}
+
+.catalog-form label {
+    display: grid;
+    font-family: 'Trebuchet MS', sans-serif;
+    font-size: 0.9rem;
+    font-weight: 700;
+    gap: 0.4rem;
+}
+
+.catalog-form input,
+.catalog-form textarea {
+    background: var(--catalog-paper);
+    border: 1px solid var(--catalog-line);
+    border-radius: 2px;
+    box-sizing: border-box;
+    color: var(--catalog-ink);
+    font: inherit;
+    padding: 0.75rem;
+    width: 100%;
+}
+
+.catalog-form textarea {
+    min-height: 7rem;
+    resize: vertical;
+}
+
+.catalog-form input:focus,
+.catalog-form textarea:focus {
+    border-color: var(--catalog-accent);
+    outline: 2px solid rgba(198, 75, 45, 0.2);
+}
+
+.catalog-form button {
+    background: var(--catalog-accent);
+    border: 0;
+    border-radius: 2px;
+    color: white;
+    cursor: pointer;
+    font-family: 'Trebuchet MS', sans-serif;
+    font-weight: 700;
+    padding: 0.85rem 1rem;
+}
+
+.catalog-form button:disabled {
+    cursor: wait;
+    opacity: 0.65;
+}
+
+.catalog-status {
+    font-family: 'Trebuchet MS', sans-serif;
+    margin: 0 0 1rem;
+    padding: 0.75rem;
+}
+
+.catalog-status.success {
+    background: #e2f2e9;
+    color: var(--catalog-success);
+}
+
+.catalog-status.error,
+.field-error {
+    color: #a12626;
+}
+
+.field-error {
+    font-family: 'Trebuchet MS', sans-serif;
+    font-size: 0.82rem;
+    font-weight: 400;
+}
+
+.catalog-list {
+    display: grid;
+    gap: 1rem;
+    list-style: none;
+    margin: 0;
+    padding: 0;
+}
+
+.catalog-list li {
+    border-top: 1px solid var(--catalog-line);
+    padding-top: 1rem;
+}
+
+.catalog-list h3 {
+    font-size: 1.25rem;
+    margin: 0 0 0.35rem;
+}
+
+.catalog-list p,
+.catalog-list time {
+    color: var(--catalog-muted);
+    font-family: 'Trebuchet MS', sans-serif;
+    line-height: 1.5;
+    margin: 0.25rem 0;
+}
+
+@media (max-width: 760px) {
+    .catalog-shell {
+        padding: 2.5rem 1rem 3rem;
+    }
+
+    .catalog-header h1 {
+        font-size: 3rem;
+    }
+
+    .catalog-grid {
+        grid-template-columns: 1fr;
+    }
+}

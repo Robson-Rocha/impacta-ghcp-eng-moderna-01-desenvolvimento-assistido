@@ -1,10 +1,19 @@
 using System.Globalization;
+using Microsoft.EntityFrameworkCore;
 using TrainingCatalog.Application;
 using TrainingCatalog.Infrastructure;
+using TrainingCatalog.Infrastructure.Persistence;
 
 var builder = WebApplication.CreateBuilder(args);
 
-builder.Services.AddSingleton<ITrainingStore, InMemoryTrainingStore>();
+builder.Services.AddDbContext<TrainingCatalogDbContext>(options =>
+	options.UseSqlite(builder.Configuration.GetConnectionString("TrainingCatalog")));
+builder.Services.AddScoped<ITrainingStore, EfCoreTrainingStore>();
+builder.Services.AddCors(options =>
+	options.AddPolicy("LocalClient", policy => policy
+		.WithOrigins("http://localhost:5152", "http://127.0.0.1:5152")
+		.AllowAnyHeader()
+		.AllowAnyMethod()));
 builder.Services.AddEndpointsApiExplorer();
 builder.Services.AddSwaggerGen();
 
@@ -14,6 +23,7 @@ app.UseHttpsRedirection();
 
 if (app.Environment.IsDevelopment())
 {
+	app.UseCors("LocalClient");
 	app.UseSwagger();
 	app.UseSwaggerUI();
 }
@@ -38,6 +48,10 @@ app.MapPost("/api/trainings", (CreateTrainingRequest request, ITrainingStore sto
 		!DateOnly.TryParseExact(request.StartDate, "yyyy-MM-dd", CultureInfo.InvariantCulture, DateTimeStyles.None, out startDate))
 	{
 		errors["startDate"] = ["A data de início deve ser informada no formato YYYY-MM-DD."];
+	}
+	else if (startDate < DateOnly.FromDateTime(DateTime.Today))
+	{
+		errors["startDate"] = ["A data de início deve ser hoje ou uma data futura."];
 	}
 
 	if (request.DurationHours <= 0)
@@ -105,6 +119,10 @@ app.MapPut("/api/trainings/{id:guid}", (Guid id, CreateTrainingRequest request, 
 		!DateOnly.TryParseExact(request.StartDate, "yyyy-MM-dd", CultureInfo.InvariantCulture, DateTimeStyles.None, out startDate))
 	{
 		errors["startDate"] = ["A data de início deve ser informada no formato YYYY-MM-DD."];
+	}
+	else if (startDate < DateOnly.FromDateTime(DateTime.Today))
+	{
+		errors["startDate"] = ["A data de início deve ser hoje ou uma data futura."];
 	}
 
 	if (request.DurationHours <= 0)

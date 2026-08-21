@@ -1,7 +1,6 @@
 using System.Net;
 using System.Net.Http.Json;
 using System.Text.Json;
-using Microsoft.AspNetCore.Mvc.Testing;
 using TrainingCatalog.Application;
 
 namespace TrainingCatalog.Api.Tests;
@@ -11,7 +10,7 @@ public sealed class TrainingUpdateTests
     [Fact]
     public async Task ReturnsUpdatedTrainingWhenRequestIsValid()
     {
-        using var factory = new WebApplicationFactory<Program>();
+        using var factory = new TrainingCatalogApiFactory();
         using var client = factory.CreateClient();
         var createdTraining = await CreateTraining(client, "2026-09-15");
         var request = new CreateTrainingRequest(
@@ -35,7 +34,7 @@ public sealed class TrainingUpdateTests
     [Fact]
     public async Task ReturnsBadRequestWhenRequestIsInvalid()
     {
-        using var factory = new WebApplicationFactory<Program>();
+        using var factory = new TrainingCatalogApiFactory();
         using var client = factory.CreateClient();
         var request = new CreateTrainingRequest("", "Descrição", "2026-09-15", 8);
 
@@ -47,9 +46,28 @@ public sealed class TrainingUpdateTests
     }
 
     [Fact]
+    public async Task ReturnsBadRequestWhenUpdatedStartDateIsInThePast()
+    {
+        using var factory = new TrainingCatalogApiFactory();
+        using var client = factory.CreateClient();
+        var training = await CreateTraining(client, DateOnly.FromDateTime(DateTime.Today).AddDays(1).ToString("yyyy-MM-dd"));
+        var request = new CreateTrainingRequest(
+            "C# Avançado",
+            "Tópicos avançados de C#",
+            DateOnly.FromDateTime(DateTime.Today).AddDays(-1).ToString("yyyy-MM-dd"),
+            16);
+
+        var response = await client.PutAsJsonAsync($"/api/trainings/{training.Id}", request);
+
+        Assert.Equal(HttpStatusCode.BadRequest, response.StatusCode);
+        using var error = JsonDocument.Parse(await response.Content.ReadAsStringAsync());
+        Assert.True(error.RootElement.GetProperty("errors").TryGetProperty("startDate", out _));
+    }
+
+    [Fact]
     public async Task ReturnsNotFoundWhenIdentifierDoesNotExist()
     {
-        using var factory = new WebApplicationFactory<Program>();
+        using var factory = new TrainingCatalogApiFactory();
         using var client = factory.CreateClient();
         var request = new CreateTrainingRequest("Fundamentos de C#", "Introdução ao C#", "2026-09-15", 8);
 
@@ -61,7 +79,7 @@ public sealed class TrainingUpdateTests
     [Fact]
     public async Task ReturnsConflictWhenStartDateBelongsToAnotherTraining()
     {
-        using var factory = new WebApplicationFactory<Program>();
+        using var factory = new TrainingCatalogApiFactory();
         using var client = factory.CreateClient();
         var firstTraining = await CreateTraining(client, "2026-09-15");
         await CreateTraining(client, "2026-09-16");

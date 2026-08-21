@@ -1,0 +1,216 @@
+@page "/trainings"
+@using System.ComponentModel.DataAnnotations
+@using System.Net
+@using TrainingCatalog.Application
+@inject HttpClient Http
+
+<PageTitle>Catálogo de treinamentos</PageTitle>
+
+<main class="catalog-shell">
+    <header class="catalog-header">
+        <span class="catalog-kicker">Catálogo interno</span>
+        <h1>Novos conhecimentos, no calendário.</h1>
+        <p>Cadastre um treinamento para que ele fique disponível no catálogo da equipe.</p>
+    </header>
+
+    <div class="catalog-grid">
+        <section class="catalog-panel" aria-labelledby="new-training-heading">
+            <h2 id="new-training-heading">Cadastrar treinamento</h2>
+
+            @if (!string.IsNullOrWhiteSpace(successMessage))
+            {
+                <p class="catalog-status success" role="status">@successMessage</p>
+            }
+            @if (!string.IsNullOrWhiteSpace(errorMessage))
+            {
+                <p class="catalog-status error" role="alert">@errorMessage</p>
+            }
+
+            <EditForm Model="form" OnValidSubmit="CreateTrainingAsync" class="catalog-form">
+                <DataAnnotationsValidator />
+                <label>
+                    Título
+                    <InputText @bind-Value="form.Title" autocomplete="off" />
+                    <ValidationMessage For="@(() => form.Title)" />
+                    @FieldError("title")
+                </label>
+                <label>
+                    Descrição
+                    <InputTextArea @bind-Value="form.Description" />
+                    <ValidationMessage For="@(() => form.Description)" />
+                    @FieldError("description")
+                </label>
+                <label>
+                    Data de início
+                    <InputDate @bind-Value="form.StartDate" min="@DateTime.Today.ToString("yyyy-MM-dd")" />
+                    <ValidationMessage For="@(() => form.StartDate)" />
+                    @FieldError("startDate")
+                </label>
+                <label>
+                    Carga horária (horas)
+                    <InputNumber @bind-Value="form.DurationHours" min="1" />
+                    <ValidationMessage For="@(() => form.DurationHours)" />
+                    @FieldError("durationHours")
+                </label>
+                <button type="submit" disabled="@isSubmitting">
+                    @(isSubmitting ? "Enviando..." : "Cadastrar treinamento")
+                </button>
+            </EditForm>
+        </section>
+
+        <section class="catalog-panel" aria-labelledby="catalog-heading">
+            <h2 id="catalog-heading">Treinamentos cadastrados</h2>
+            @if (isLoading)
+            {
+                <p role="status">Carregando catálogo...</p>
+            }
+            else if (trainings.Count == 0)
+            {
+                <p>Ainda não há treinamentos cadastrados.</p>
+            }
+            else
+            {
+                <ul class="catalog-list">
+                    @foreach (var training in trainings)
+                    {
+                        <li>
+                            <h3>@training.Title</h3>
+                            <p>@training.Description</p>
+                            <time datetime="@training.StartDate.ToString("yyyy-MM-dd")">
+                                @training.StartDate.ToString("dd/MM/yyyy") · @training.DurationHours h
+                            </time>
+                        </li>
+                    }
+                </ul>
+            }
+        </section>
+    </div>
+</main>
+
+@code {
+    private readonly List<Training> trainings = [];
+    private TrainingForm form = new();
+    private Dictionary<string, string[]> fieldErrors = [];
+    private string? successMessage;
+    private string? errorMessage;
+    private bool isLoading = true;
+    private bool isSubmitting;
+
+    protected override async Task OnInitializedAsync()
+    {
+        await LoadTrainingsAsync();
+    }
+
+    private async Task LoadTrainingsAsync()
+    {
+        isLoading = true;
+        try
+        {
+            var catalog = await Http.GetFromJsonAsync<List<Training>>("api/trainings");
+            trainings.Clear();
+            trainings.AddRange(catalog ?? []);
+        }
+        catch (HttpRequestException)
+        {
+            errorMessage = "Não foi possível carregar o catálogo. Verifique se a API está disponível e tente novamente.";
+        }
+        finally
+        {
+            isLoading = false;
+        }
+    }
+
+    private async Task CreateTrainingAsync()
+    {
+        isSubmitting = true;
+        successMessage = null;
+        errorMessage = null;
+        fieldErrors = [];
+
+        try
+        {
+            var request = new CreateTrainingRequest(
+                form.Title,
+                form.Description,
+                form.StartDate!.Value.ToString("yyyy-MM-dd"),
+                form.DurationHours);
+            using var response = await Http.PostAsJsonAsync("api/trainings", request);
+
+            if (response.IsSuccessStatusCode)
+            {
+                var created = await response.Content.ReadFromJsonAsync<Training>();
+                if (created is not null)
+                {
+                    trainings.Add(created);
+                }
+
+                form = new TrainingForm();
+                successMessage = "Treinamento cadastrado com sucesso.";
+                return;
+            }
+
+            await SetApiErrorAsync(response);
+        }
+        catch (HttpRequestException)
+        {
+            errorMessage = "Não foi possível enviar o cadastro. Verifique se a API está disponível e tente novamente.";
+        }
+        finally
+        {
+            isSubmitting = false;
+        }
+    }
+
+    private async Task SetApiErrorAsync(HttpResponseMessage response)
+    {
+        var details = await response.Content.ReadFromJsonAsync<ApiErrorResponse>();
+        fieldErrors = details?.Errors ?? [];
+        errorMessage = response.StatusCode switch
+        {
+            HttpStatusCode.Conflict => "Já existe um treinamento para essa data de início.",
+            HttpStatusCode.BadRequest => "Revise os campos destacados e tente novamente.",
+            _ => "Não foi possível cadastrar o treinamento. Tente novamente."
+        };
+    }
+
+    private RenderFragment FieldError(string fieldName) => builder =>
+    {
+        if (fieldErrors.TryGetValue(fieldName, out var messages))
+        {
+            foreach (var message in messages)
+            {
+                builder.OpenElement(0, "span");
+                builder.AddAttribute(1, "class", "field-error");
+                builder.AddContent(2, message);
+                builder.CloseElement();
+            }
+        }
+    };
+
+    private sealed class TrainingForm : IValidatableObject
+    {
+        [Required(ErrorMessage = "Informe o título.")]
+        public string Title { get; set; } = string.Empty;
+
+        [Required(ErrorMessage = "Informe a descrição.")]
+        public string Description { get; set; } = string.Empty;
+
+        [Required(ErrorMessage = "Informe a data de início.")]
+        public DateTime? StartDate { get; set; }
+
+        [Range(1, int.MaxValue, ErrorMessage = "A carga horária deve ser maior que zero.")]
+        public int DurationHours { get; set; }
+
+        public IEnumerable<ValidationResult> Validate(ValidationContext validationContext)
+        {
+            if (StartDate is not null && StartDate.Value.Date < DateTime.Today)
+            {
+                yield return new ValidationResult(
+                    "A data de início deve ser hoje ou uma data futura.",
+                    [nameof(StartDate)]);
+            }
+        }
+    }
+
+    private sealed record ApiErrorResponse(Dictionary<string, string[]> Errors);
+}

@@ -1,16 +1,15 @@
 using System.Net;
 using System.Net.Http.Json;
 using System.Text.Json;
-using Microsoft.AspNetCore.Mvc.Testing;
 using TrainingCatalog.Application;
 
 namespace TrainingCatalog.Api.Tests;
 
-public sealed class TrainingCreationTests : IClassFixture<WebApplicationFactory<Program>>
+public sealed class TrainingCreationTests : IClassFixture<TrainingCatalogApiFactory>
 {
     private readonly HttpClient client;
 
-    public TrainingCreationTests(WebApplicationFactory<Program> factory)
+    public TrainingCreationTests(TrainingCatalogApiFactory factory)
     {
         client = factory.CreateClient();
     }
@@ -35,6 +34,24 @@ public sealed class TrainingCreationTests : IClassFixture<WebApplicationFactory<
         using var error = JsonDocument.Parse(await secondResponse.Content.ReadAsStringAsync());
         Assert.Equal(
             "Já existe um treinamento com esta data de início.",
+            error.RootElement.GetProperty("errors").GetProperty("startDate")[0].GetString());
+    }
+
+    [Fact]
+    public async Task ReturnsBadRequestWhenStartDateIsInThePast()
+    {
+        var request = new CreateTrainingRequest(
+            "Fundamentos de C#",
+            "Introdução ao C#",
+            DateOnly.FromDateTime(DateTime.Today).AddDays(-1).ToString("yyyy-MM-dd"),
+            8);
+
+        var response = await client.PostAsJsonAsync("/api/trainings", request);
+
+        Assert.Equal(HttpStatusCode.BadRequest, response.StatusCode);
+        using var error = JsonDocument.Parse(await response.Content.ReadAsStringAsync());
+        Assert.Equal(
+            "A data de início deve ser hoje ou uma data futura.",
             error.RootElement.GetProperty("errors").GetProperty("startDate")[0].GetString());
     }
 }
